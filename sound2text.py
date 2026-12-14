@@ -12,9 +12,9 @@ def transcribe_audio(client,input_path, initial_prompt=None, language="ja"):
     with open("temp.mp3", "rb") as f:
         transcript_data =  client.audio.transcriptions.create(
             file=f,
-            model="whisper-1",
-            language=language,
-            prompt=initial_prompt
+            model="gpt-transcribe",
+            prompt=initial_prompt,
+            extra_body={"languages": [language]},
         )
 
     return transcript_data.text
@@ -23,21 +23,22 @@ def transcribe_audio(client,input_path, initial_prompt=None, language="ja"):
 def process_folder(client,folder_path, initial_prompt, language):
     output_file_path = os.path.join(folder_path, "transcription.txt")
 
+    mp3_files = sorted(f for f in os.listdir(folder_path) if f.endswith(".mp3"))
+    previous_text = ""
+
     with open(output_file_path, "w") as output_file:
-        for i, file in enumerate(sorted(os.listdir(folder_path))):
-            if file.endswith(".mp3"):
-                input_path = os.path.join(folder_path, file)
+        for file in mp3_files:
+            input_path = os.path.join(folder_path, file)
 
-                if i == 0:
-                    current_prompt = initial_prompt
-                else:
-                    with open(output_file_path, "r") as f:
-                        lines = f.readlines()
-                        current_prompt = "".join(lines[-3:])  # 最後の3行をプロンプトとして使用
+            if not previous_text:
+                current_prompt = initial_prompt
+            else:
+                current_prompt = previous_text[-200:]  # 直前の文字起こしの末尾200文字をプロンプトとして使用
 
-                transcription = transcribe_audio(client,input_path, current_prompt, language)
-                output_file.write(transcription)
-                print(f"文字起こし完了: {input_path}")
+            transcription = transcribe_audio(client,input_path, current_prompt, language)
+            output_file.write(transcription)
+            previous_text = transcription
+            print(f"文字起こし完了: {input_path}")
 
 
 def sound2text(client,prompt, language):

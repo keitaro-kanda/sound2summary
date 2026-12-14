@@ -22,14 +22,17 @@ def split_text(text, size):
 
 def summarize(client, conversation, text, max_tokens=150):
     conversation[1]['content'] = text
-    # print(conversation)
+    # 前の分割の要約があれば文脈として渡し、最後のメッセージは必ずuserにする
+    messages = [conversation[0]]
+    if conversation[2]['content']:
+        messages.append(conversation[2])
+    messages.append(conversation[1])
+    # print(messages)
     response = client.chat.completions.create(
-        model="gpt-4-turbo-2024-04-09",
-        messages=conversation,
-        max_tokens=max_tokens,
-        n=1,
-        stop=None,
-        temperature=0.5,
+        model="gpt-5.6-luna",
+        messages=messages,
+        max_completion_tokens=max_tokens,
+        reasoning_effort="none",
     )
     summarized_text = response.choices[0].message.content.strip()
     conversation[2]['content'] = summarized_text
