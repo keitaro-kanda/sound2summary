@@ -17,4 +17,4 @@ prompt_for_summarization = params['prompt_for_summarization']
 
 div_sound()
 sound2text(client,prompt_for_sound2text, language="ja")  # "ja": Japanease, "en":English
-trans_test(client,prompt_for_summarization, max_tokens=2400)
+trans_test(client,prompt_for_summarization, max_tokens=16000)  # 推論トークンを含む出力上限（使った分だけ課金）
