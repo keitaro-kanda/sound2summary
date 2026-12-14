@@ -1,5 +1,6 @@
 import os
 from pydub import AudioSegment
+from topic import load_topic, warn_missing_topic
 
 def split_audio(input_path, base_output_folder, split_duration):
     output_format = "mp3"
@@ -9,6 +10,11 @@ def split_audio(input_path, base_output_folder, split_duration):
     # 分割済みならスキップ
     if os.path.isdir(output_folder):
         print(f"分割済みのためスキップ: {input_path}")
+        return
+
+    # テーマファイルがなければ処理しない（間違ったプロンプトで処理されるのを防ぐ）
+    if load_topic(output_base) is None:
+        warn_missing_topic(output_base)
         return
 
     song = AudioSegment.from_mp3(input_path)

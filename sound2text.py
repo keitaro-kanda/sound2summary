@@ -1,6 +1,7 @@
 import os
 import re
 from pydub import AudioSegment
+from topic import base_name_from_split_folder, load_topic, build_prompt, warn_missing_topic
 
 def transcribe_audio(client,input_path, initial_prompt=None, language="ja"):
     # 音声ファイルを変換
@@ -25,13 +26,22 @@ def part_number(filename):
     return int(match.group(1)) if match else 0
 
 
-def process_folder(client,folder_path, initial_prompt, language):
+def process_folder(client,folder_path, prompt_template, language):
     output_file_path = os.path.join(folder_path, "transcription.txt")
 
     # 文字起こし済みならスキップ
     if os.path.exists(output_file_path):
         print(f"文字起こし済みのためスキップ: {folder_path}")
         return
+
+    # テーマファイルからプロンプトを作る（追加の指示は要約用なので、ここでは使わない）
+    base_name = base_name_from_split_folder(os.path.basename(folder_path))
+    loaded = load_topic(base_name)
+    if loaded is None:
+        warn_missing_topic(base_name)
+        return
+    topic, _ = loaded
+    initial_prompt = build_prompt(prompt_template, topic)
 
     # part0, part1, ..., part10 の順になるよう番号で並べる
     mp3_files = sorted(
@@ -47,7 +57,8 @@ def process_folder(client,folder_path, initial_prompt, language):
         if not previous_text:
             current_prompt = initial_prompt
         else:
-            current_prompt = previous_text[-200:]  # 直前の文字起こしの末尾200文字をプロンプトとして使用
+            # テーマの説明に、直前の文字起こしの末尾200文字を続けてプロンプトとして使用
+            current_prompt = initial_prompt + "\n" + previous_text[-200:]
 
         transcription = transcribe_audio(client,input_path, current_prompt, language)
         transcriptions.append(transcription)
@@ -59,11 +70,10 @@ def process_folder(client,folder_path, initial_prompt, language):
         output_file.write("".join(transcriptions))
 
 
-def sound2text(client,prompt, language):
+def sound2text(client,prompt_template, language):
     base_folder = "mp3_sounds_split"
-    initial_prompt = prompt
 
-    for folder in os.listdir(base_folder):
+    for folder in sorted(os.listdir(base_folder)):
         folder_path = os.path.join(base_folder, folder)
         if os.path.isdir(folder_path) and not folder.endswith("_tmp"):  # 分割途中の一時フォルダは除外
-            process_folder(client,folder_path, initial_prompt, language)
+            process_folder(client,folder_path, prompt_template, language)

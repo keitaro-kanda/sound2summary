@@ -12,6 +12,7 @@ with open("params.json", "r") as f:
 client = OpenAI(api_key=params['api_key'],)
 
 # Set the prompt for sound2text and summarization
+# プロンプト中の{topic}は、sounds/[ファイル名].txt の1行目に置き換えられる
 prompt_for_sound2text = params['prompt_for_soutnd2text']
 prompt_for_summarization = params['prompt_for_summarization']
 
